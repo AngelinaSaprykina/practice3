@@ -5,36 +5,32 @@ import os
 from src.assembler import asm, asm_bytes
 from src.interpreter import decode, execute, save_dump
 
-def practice():
-    with open("tests/copy_array.json", "r", encoding="utf-8") as file:
+def read_program(filename):
+    """Читает и ассемблирует тестовую программу."""
+    with open(filename, encoding="utf-8") as file:
         data = json.load(file)
 
-    bytecode = asm_bytes(asm(data["program"]))
-    reg, mem = execute(bytecode)
+    return asm_bytes(asm(data["program"]))
 
-    # Команды и данные лежат в одной памяти
-    assert mem[:len(bytecode)] == list(bytecode)
-    assert len(bytecode) == 51
-    assert reg[4] == 30
+def test_decode():
+    """Проверяет декодирование команд."""
+    cmd = int.from_bytes(bytes([0x11, 0x4F, 0x04]), "little")
+    assert decode(cmd) == {"A": 1, "B": 17, "C": 551}
 
-    # Проверяем исходный массив и копию
-    assert mem[100:103] == [10, 20, 30]
-    assert mem[200:203] == [10, 20, 30]
+    cmd = int.from_bytes(bytes([0xF5, 0x0A, 0x00]), "little")
+    assert decode(cmd) == {"A": 5, "B": 15, "C": 5}
 
-    # Проверяем декодирование команд
-    cmd = int.from_bytes(bytecode[:3], "little")
-    assert decode(cmd) == {"A": 1, "B": 0, "C": 100}
+    cmd = int.from_bytes(bytes([0x80, 0x1B, 0x2C]), "little")
+    assert decode(cmd) == {"A": 0, "B": 24, "C": 13, "D": 11}
 
-    cmd = int.from_bytes(bytecode[27:30], "little")
-    assert decode(cmd) == {"A": 5, "B": 2, "C": 4}
+    cmd = int.from_bytes(bytes([0x0F, 0x10, 0x00]), "little")
+    assert decode(cmd) == {"A": 15, "B": 0, "C": 8}
 
-    cmd = int.from_bytes(bytecode[30:33], "little")
-    assert decode(cmd) == {"A": 0, "B": 4, "C": 0, "D": 3}
-
-    # Проверяем содержимое CSV-файла
+def check_dump(mem):
+    """Проверяет содержимое CSV-файла."""
     save_dump(mem, "test_dump.csv", 200, 202)
 
-    with open("test_dump.csv", "r", encoding="utf-8") as file:
+    with open("test_dump.csv", encoding="utf-8") as file:
         rows = list(csv.reader(file))
 
     os.remove("test_dump.csv")
@@ -46,7 +42,36 @@ def practice():
         ["202", "30"]
     ]
 
-    print("Все тесты третьего этапа пройдены")
+
+def test_copy():
+    """Проверяет копирование массива и общую память."""
+    bytecode = read_program("tests/copy_array.json")
+    reg, mem = execute(bytecode)
+
+    expected_size = 51
+    expected_value = 30
+
+    assert len(bytecode) == expected_size
+    assert reg[4] == expected_value
+    assert mem[:len(bytecode)] == list(bytecode)
+    assert mem[100:103] == [10, 20, 30]
+    assert mem[200:203] == [10, 20, 30]
+
+    check_dump(mem)
+
+def test_not():
+    """Проверяет побитовое НЕ."""
+    bytecode = read_program("tests/not_test.json")
+    _, mem = execute(bytecode)
+
+    assert mem[200:203] == [-11, -1, -256]
+
+def practice():
+    """Запускает проверки интерпретатора."""
+    test_decode()
+    test_copy()
+    test_not()
+    print("Все тесты интерпретатора пройдены")
 
 if __name__ == "__main__":
     practice()

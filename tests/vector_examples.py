@@ -7,6 +7,7 @@ vector_address = 200
 vector_size = 10
 
 def create_program(vector):
+    """Формирует команды обработки вектора."""
     if len(vector) != vector_size:
         raise ValueError("Вектор должен содержать 10 элементов")
 
@@ -26,6 +27,7 @@ def create_program(vector):
     return program
 
 def run_example(number, vector):
+    """Создает и выполняет тестовую программу."""
     program = create_program(vector)
 
     with open(f"tests/vector_{number}.json", "w", encoding="utf-8") as file:
